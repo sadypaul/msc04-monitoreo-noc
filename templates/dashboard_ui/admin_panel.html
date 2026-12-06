@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>Administración NOC | MSC-04</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <nav class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex justify-between items-center">
+    <h1 class="text-lg font-bold text-white">MSC-04 <span class="text-indigo-400">Administración RBAC y Sistemas</span></h1>
+    <a href="/" class="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg">
+      &larr; Volver al Dashboard NOC
+    </a>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-8">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="p-3 rounded-lg border text-sm {% if message.tags == 'error' %}bg-red-950/70 border-red-800 text-red-200{% else %}bg-emerald-950/70 border-emerald-800 text-emerald-200{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- Módulo 1: Sistemas Monitoreados -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
+        <h2 class="text-base font-bold text-cyan-400">1. Sistemas Monitoreados</h2>
+        <form method="POST" class="space-y-3">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="crear_sistema">
+          <div class="grid grid-cols-2 gap-3">
+            <input type="text" name="codigo" required placeholder="Código (ej. AUTH-SSO)"
+                   class="px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white">
+            <input type="text" name="nombre" required placeholder="Nombre del sistema"
+                   class="px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white">
+          </div>
+          <input type="email" name="correo_responsable" required placeholder="Correo responsable alertas"
+                 class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white">
+          <button type="submit" class="w-full py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg">
+            Guardar Sistema
+          </button>
+        </form>
+
+        <div class="divide-y divide-slate-800 border-t border-slate-800 pt-3">
+          {% for sis in sistemas %}
+            <div class="py-2.5 flex items-center justify-between text-sm">
+              <div>
+                <p class="font-semibold text-white">{{ sis.codigo }} - {{ sis.nombre }}</p>
+                <p class="text-xs text-slate-400">{{ sis.correo_responsable }}</p>
+              </div>
+              <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="toggle_sistema">
+                <input type="hidden" name="sistema_id" value="{{ sis.id }}">
+                <button type="submit" class="px-2.5 py-1 text-xs rounded border {% if sis.activo %}bg-emerald-950 text-emerald-300 border-emerald-800{% else %}bg-slate-800 text-slate-400 border-slate-700{% endif %}">
+                  {% if sis.activo %}Activo{% else %}Inactivo{% endif %}
+                </button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Módulo 2: Usuarios y Roles RBAC -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
+        <h2 class="text-base font-bold text-indigo-400">2. Usuarios y Roles RBAC</h2>
+        <form method="POST" class="space-y-3">
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="crear_usuario">
+          <div class="grid grid-cols-2 gap-3">
+            <input type="text" name="username" required placeholder="Nombre de usuario"
+                   class="px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white">
+            <input type="password" name="password" required placeholder="Contraseña"
+                   class="px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white">
+          </div>
+          <select name="rol_id" required class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white">
+            {% for r in roles %}
+              <option value="{{ r.id }}">{{ r.nombre }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg">
+            Crear / Actualizar Usuario
+          </button>
+        </form>
+
+        <div class="divide-y divide-slate-800 border-t border-slate-800 pt-3">
+          {% for u in usuarios %}
+            <div class="py-2.5 flex items-center justify-between text-sm">
+              <span class="font-medium text-white">{{ u.username }}</span>
+              <span class="px-2.5 py-0.5 text-xs rounded-full bg-slate-800 text-cyan-300 border border-slate-700">
+                {% if u.perfil %}{{ u.perfil.rol.nombre }}{% elif u.is_superuser %}Superuser{% else %}Sin Rol{% endif %}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
