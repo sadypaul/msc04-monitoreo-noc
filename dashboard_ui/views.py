@@ -28,13 +28,18 @@ def dashboard_view(request):
     if filtro_estado:
         ejecuciones = ejecuciones.filter(estado_gestion=filtro_estado)
 
+    perfil = getattr(request.user, 'perfil', None)
+    rol_nombre = perfil.rol.nombre if perfil else ('Administrador' if request.user.is_superuser else 'Sin Rol')
+    puede_auditar = rol_nombre in ('Administrador', 'Auditor')
+
     lista_ejecuciones = list(ejecuciones[:100])
-    for ej in lista_ejecuciones:
-        ej.ultimas_auditorias = list(
-            HistorialAuditoria.objects.select_related('usuario')
-            .filter(ejecucion=ej)
-            .order_by('-id')[:3]
-        )
+    if puede_auditar:
+        for ej in lista_ejecuciones:
+            ej.ultimas_auditorias = list(
+                HistorialAuditoria.objects.select_related('usuario')
+                .filter(ejecucion=ej)
+                .order_by('-id')[:3]
+            )
 
     total_pendientes = Ejecucion.objects.filter(estado_gestion='PENDIENTE').count()
     total_en_revision = Ejecucion.objects.filter(estado_gestion='EN_REVISION').count()
@@ -56,6 +61,7 @@ def dashboard_view(request):
         'sistemas_en_alerta': sistemas_en_alerta,
         'rol_nombre': rol_nombre,
         'puede_gestionar': rol_nombre in ('Administrador', 'Operador NOC'),
+        'puede_auditar': rol_nombre in ('Administrador', 'Auditor'),
         'es_admin': rol_nombre == 'Administrador',
     }
     return render(request, 'dashboard_ui/dashboard.html', context)
@@ -132,11 +138,16 @@ def panel_administracion(request):
             nombre = request.POST.get('nombre', '').strip()
             correo = request.POST.get('correo_responsable', '').strip()
             if codigo and nombre and correo:
-                Sistema.objects.update_or_create(
-                    codigo=codigo,
-                    defaults={'nombre': nombre, 'correo_responsable': correo, 'activo': True}
-                )
-                messages.success(request, f'Sistema {codigo} guardado correctamente.')
+                if Sistema.objects.filter(codigo=codigo).exists():
+                    messages.error(request, f'El código de sistema "{codigo}" ya se encuentra registrado.')
+                else:
+                    Sistema.objects.create(
+                        codigo=codigo,
+                        nombre=nombre,
+                        correo_responsable=correo,
+                        activo=True
+                    )
+                    messages.success(request, f'Sistema {codigo} creado correctamente.')
             else:
                 messages.error(request, 'Complete todos los campos del sistema.')
 
@@ -146,6 +157,19 @@ def panel_administracion(request):
             sis.activo = not sis.activo
             sis.save(update_fields=['activo'])
             messages.success(request, f'Estado de {sis.codigo} cambiado a {"Activo" if sis.activo else "Inactivo"}.')
+
+        elif accion == 'editar_sistema':
+            sis_id = request.POST.get('sistema_id')
+            nombre = request.POST.get('nombre', '').strip()
+            correo = request.POST.get('correo_responsable', '').strip()
+            if sis_id and nombre and correo:
+                sis = get_object_or_404(Sistema, id=sis_id)
+                sis.nombre = nombre
+                sis.correo_responsable = correo
+                sis.save(update_fields=['nombre', 'correo_responsable'])
+                messages.success(request, f'Datos de {sis.codigo} actualizados correctamente.')
+            else:
+                messages.error(request, 'Complete nombre y correo responsable para actualizar.')
 
         elif accion == 'crear_usuario':
             username = request.POST.get('username', '').strip()
@@ -170,3 +194,26 @@ def panel_administracion(request):
         'roles': Rol.objects.all().order_by('nombre'),
     }
     return render(request, 'dashboard_ui/admin_panel.html', context)
+
+@login_required
+@rol_requerido('Administrador', 'Auditor')
+def bitacora_auditoria(request):
+    filtro_usuario = request.GET.get('usuario', '').strip()
+    filtro_sistema = request.GET.get('sistema', '').strip()
+
+    registros = HistorialAuditoria.objects.select_related(
+        'usuario', 'ejecucion', 'ejecucion__sistema'
+    ).order_by('-id')
+
+    if filtro_usuario:
+        registros = registros.filter(usuario__username__icontains=filtro_usuario)
+    if filtro_sistema:
+        registros = registros.filter(ejecucion__sistema__codigo=filtro_sistema)
+
+    context = {
+        'registros': registros[:200],
+        'sistemas': Sistema.objects.all().order_by('codigo'),
+        'filtro_usuario': filtro_usuario,
+        'filtro_sistema': filtro_sistema,
+    }
+    return render(request, 'dashboard_ui/auditoria.html', context)
