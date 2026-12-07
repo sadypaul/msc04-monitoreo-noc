@@ -173,6 +173,17 @@
                 <td class="px-4 py-3 max-w-md">
                   <p class="text-slate-200 truncate">{{ ej.mensaje_resumen }}</p>
                   <p class="text-xs font-mono text-slate-500 mt-1">Mongo ID: {{ ej.mongo_log_id }}</p>
+                  {% if ej.ultimas_auditorias %}
+                    <div class="mt-2 pt-1.5 border-t border-slate-800/80 space-y-1">
+                      <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Últimos movimientos ({{ ej.ultimas_auditorias|length }}):</p>
+                      {% for aud in ej.ultimas_auditorias %}
+                        <p class="text-xs text-cyan-300/90">
+                          • <strong>{{ aud.usuario.username }}</strong>: {{ aud.estado_anterior }} &rarr; {{ aud.estado_nuevo }}
+                          <span class="text-slate-400">("{{ aud.comentario }}")</span>
+                        </p>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
                 </td>
                 <td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">{{ ej.fecha_fallo|date:"Y-m-d H:i" }}</td>
                 <td class="px-4 py-3">
