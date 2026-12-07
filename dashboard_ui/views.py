@@ -28,6 +28,14 @@ def dashboard_view(request):
     if filtro_estado:
         ejecuciones = ejecuciones.filter(estado_gestion=filtro_estado)
 
+    lista_ejecuciones = list(ejecuciones[:100])
+    for ej in lista_ejecuciones:
+        ej.ultimas_auditorias = list(
+            HistorialAuditoria.objects.select_related('usuario')
+            .filter(ejecucion=ej)
+            .order_by('-id')[:3]
+        )
+
     total_pendientes = Ejecucion.objects.filter(estado_gestion='PENDIENTE').count()
     total_en_revision = Ejecucion.objects.filter(estado_gestion='EN_REVISION').count()
     total_criticos = Ejecucion.objects.filter(severidad='CRITICAL').exclude(estado_gestion__in=['RESUELTO', 'DESCARTADO']).count()
@@ -38,7 +46,7 @@ def dashboard_view(request):
 
     context = {
         'sistemas': sistemas,
-        'ejecuciones': ejecuciones[:100],
+        'ejecuciones': lista_ejecuciones,
         'filtro_sistema': filtro_sistema,
         'filtro_severidad': filtro_severidad,
         'filtro_estado': filtro_estado,
@@ -149,7 +157,7 @@ def panel_administracion(request):
                 user.set_password(password)
                 user.is_active = True
                 user.save()
-                PerfilUsuario.objects.update_or_create(user=user, defaults={'rol': rol})
+                PerfilUsuario.objects.update_or_create(usuario=user, defaults={'rol': rol})
                 messages.success(request, f'Usuario "{username}" asignado al rol {rol.nombre}.')
             else:
                 messages.error(request, 'Complete usuario, contraseña y rol.')
