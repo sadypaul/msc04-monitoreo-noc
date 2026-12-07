@@ -19,6 +19,11 @@
     </div>
 
     <div class="flex items-center gap-4">
+      {% if puede_auditar %}
+        <a href="/auditoria/" class="px-3 py-1.5 text-xs font-semibold bg-amber-700 hover:bg-amber-600 text-white rounded-lg transition">
+          Auditoría Global
+        </a>
+      {% endif %}
       {% if es_admin %}
         <a href="/administracion/" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition">
           Administración Sistemas/Usuarios
@@ -173,7 +178,7 @@
                 <td class="px-4 py-3 max-w-md">
                   <p class="text-slate-200 truncate">{{ ej.mensaje_resumen }}</p>
                   <p class="text-xs font-mono text-slate-500 mt-1">Mongo ID: {{ ej.mongo_log_id }}</p>
-                  {% if ej.ultimas_auditorias %}
+                  {% if puede_auditar and ej.ultimas_auditorias %}
                     <div class="mt-2 pt-1.5 border-t border-slate-800/80 space-y-1">
                       <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Últimos movimientos ({{ ej.ultimas_auditorias|length }}):</p>
                       {% for aud in ej.ultimas_auditorias %}

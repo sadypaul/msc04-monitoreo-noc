@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>Auditoría Global Inmutable | MSC-04</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <nav class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+      <h1 class="text-lg font-bold text-white">MSC-04 <span class="text-amber-400">Bitácora Global de Auditoría</span></h1>
+      <span class="px-2.5 py-0.5 text-xs font-medium bg-amber-950/60 text-amber-300 border border-amber-800 rounded-full">
+        Solo Lectura · No Repudio
+      </span>
+    </div>
+    <a href="/" class="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg">
+      &larr; Volver al Dashboard NOC
+    </a>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-6">
+
+    <!-- Filtros de Auditoría -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+      <form method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Filtrar por Sistema</label>
+          <select name="sistema" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white">
+            <option value="">Todos los sistemas</option>
+            {% for sis in sistemas %}
+              <option value="{{ sis.codigo }}" {% if filtro_sistema == sis.codigo %}selected{% endif %}>{{ sis.codigo }} - {{ sis.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Filtrar por Usuario Responsable</label>
+          <input type="text" name="usuario" value="{{ filtro_usuario }}" placeholder="Ej. operador_noc"
+                 class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white">
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2 px-4 bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold rounded-lg transition">
+            Filtrar Auditoría
+          </button>
+          <a href="/auditoria/" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm rounded-lg transition">
+            Limpiar
+          </a>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tabla Cronológica Inmutable -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+        <h2 class="text-base font-bold text-white">Registros de Trazabilidad ({{ registros|length }})</h2>
+        <span class="text-xs text-slate-400">Integridad garantizada: sin edición ni eliminación</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-950/80 text-xs uppercase text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-4 py-3">ID Aud.</th>
+              <th class="px-4 py-3">Fecha / Hora</th>
+              <th class="px-4 py-3">Incidente</th>
+              <th class="px-4 py-3">Sistema</th>
+              <th class="px-4 py-3">Responsable</th>
+              <th class="px-4 py-3">Transición de Estado</th>
+              <th class="px-4 py-3">Nota Técnica de Resolución</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800">
+            {% for reg in registros %}
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="px-4 py-3 font-mono text-xs text-slate-500">#{{ reg.id }}</td>
+                <td class="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">{{ reg.fecha_cambio|date:"Y-m-d H:i:s" }}</td>
+                <td class="px-4 py-3 font-mono text-xs text-cyan-300">#{{ reg.ejecucion.id }}</td>
+                <td class="px-4 py-3 font-semibold text-white">{{ reg.ejecucion.sistema.codigo }}</td>
+                <td class="px-4 py-3 font-semibold text-amber-300">{{ reg.usuario.username }}</td>
+                <td class="px-4 py-3 text-xs whitespace-nowrap">
+                  <span class="text-slate-400">{{ reg.estado_anterior }}</span>
+                  <span class="mx-1 text-slate-500">&rarr;</span>
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-semibold">{{ reg.estado_nuevo }}</span>
+                </td>
+                <td class="px-4 py-3 text-slate-300 max-w-md">{{ reg.comentario }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="7" class="px-6 py-8 text-center text-slate-500">
+                  No existen registros de auditoría para los criterios seleccionados.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
