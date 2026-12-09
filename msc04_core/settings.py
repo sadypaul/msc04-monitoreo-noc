@@ -70,16 +70,17 @@ DB_OPTIONS = {
     'charset': 'utf8mb4',
     'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
 }
-if os.getenv('DB_SSL', 'False') == 'True':
-    DB_OPTIONS['ssl'] = {'ssl_mode': 'PREFERRED'}
+if os.getenv('DB_SSL', 'True') == 'True':
+    ca_path = os.getenv('DB_SSL_CA', '')
+    DB_OPTIONS['ssl'] = {'ca': ca_path} if ca_path else {}
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': os.environ.get('DB_NAME', 'msc04_db'),
-        'USER': os.environ.get('DB_USER', 'msc04_user'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'msc04_pass_123'),
-        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+        'USER': os.environ.get('DB_USER', 'msc04admin'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', '7370491aA.'),
+        'HOST': os.environ.get('DB_HOST', 'msc04-mysql-sady2026.mysql.database.azure.com'),
         'PORT': os.environ.get('DB_PORT', '3306'),
         'OPTIONS': DB_OPTIONS,
     }
